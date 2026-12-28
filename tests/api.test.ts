@@ -258,6 +258,16 @@ describe("사용량 제한 (배포용)", async () => {
     expect(r.body.error).toContain("너무 많아요");
     expect(gen).toBe(2); // 첫 요청의 생성 2번(재시도 포함)만, 막힌 요청은 0번
   });
+
+  it("상황 목록도 횟수를 넘으면 429로 막고, 다른 요청에는 영향이 없다", async () => {
+    const limiter = new RateLimiter({ ...DEFAULT_LIMITS, enabled: true, perIp: { ...DEFAULT_LIMITS.perIp, scenarios: 2 } });
+    const a = createApp({ limiter });
+    await request(a).get("/api/scenarios").expect(200);
+    await request(a).get("/api/scenarios").expect(200);
+    const r = await request(a).get("/api/scenarios").expect(429);
+    expect(r.body.error).toContain("너무 많아요");
+    await request(a).post("/api/sessions").send({ scenarioId: "salary", personality: "rulebook", goalIndex: 0 }).expect(201);
+  });
 });
 
 describe("API: 대화 열쇠 (번호만 알아서는 남의 대화를 못 연다)", () => {

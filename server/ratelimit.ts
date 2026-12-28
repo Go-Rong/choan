@@ -15,7 +15,7 @@ export interface RateLimitOptions {
   dailyAiCalls: number;
 }
 
-export type LimitKind = "session" | "turn" | "custom" | "feedback" | "rewind" | "speech" | "admin" | "account" | "visit" | "log";
+export type LimitKind = "session" | "turn" | "custom" | "feedback" | "rewind" | "speech" | "admin" | "account" | "visit" | "log" | "scenarios";
 
 /** AI를 부르는 요청 */
 const AI_KINDS: LimitKind[] = ["turn", "custom", "feedback"];
@@ -23,8 +23,9 @@ const AI_KINDS: LimitKind[] = ["turn", "custom", "feedback"];
 export const DEFAULT_LIMITS: RateLimitOptions = {
   enabled: false,
   windowMs: 10 * 60 * 1000,
+  // scenarios: 다른 팀도 쓰는 공개 목록. 학교처럼 여럿이 한 IP를 쓰는 곳에서 우리 화면이 막히지 않게 넉넉히 둔다
   // speech: 상대 대사 음성 (대사마다 1번, 다시 듣기 포함). AI 호출 상한과는 따로 센다
-  perIp: { session: 30, turn: 60, custom: 8, feedback: 20, rewind: 30, speech: 150, admin: 200, account: 10, visit: 30, log: 300 },
+  perIp: { session: 30, turn: 60, custom: 8, feedback: 20, rewind: 30, speech: 150, admin: 200, account: 10, visit: 30, log: 300, scenarios: 300 },
   dailyAiCalls: 3000,
 };
 

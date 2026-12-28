@@ -180,7 +180,7 @@ export function createApp(partial: Partial<AppDeps> = {}) {
     res.status(204).end();
   });
 
-  app.get("/api/scenarios", (_req, res) => {
+  app.get("/api/scenarios", limit("scenarios"), (_req, res) => {
     // 모든 상황은 처음부터 열려 있다 (단계만 앞 단계를 깨야 열린다). 보여 주는 순서만 정한다
     const order = ["salary", "holiday", "noise", "resign", "loan", "jeonse", "wedding"];
     const rank = (s: { id: string }) => (order.includes(s.id) ? order.indexOf(s.id) : order.length);
