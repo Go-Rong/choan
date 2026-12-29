@@ -8,6 +8,7 @@
 import type { MomentKind, Scorecard, ScoreItem, ScorePenalty, ScoreReason, TurnMark } from "../../shared/types";
 import type { Session, TurnLog } from "../session/store";
 import { allMoments, findMoments, KIND_LABEL, quoteOf } from "./moments";
+import { verifyQuote } from "../llm/quote";
 import { STRAIN_TEXT, strainOf } from "./strain";
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -49,10 +50,11 @@ const MOMENT_ITEM: Record<MomentKind, "clarity" | "confidence" | "relationship">
   honorific: "relationship",
 };
 
-const reasonOf = (l: TurnLog, text: string, points: number | null): ScoreReason => {
-  const q = quoteOf(l);
+const reasonOf = (l: TurnLog, text: string, points: number | null, q = quoteOf(l)): ScoreReason => {
   return { turn: l.turn, quote: q.length > MAX_QUOTE ? `${q.slice(0, MAX_QUOTE).trimEnd()}…` : q, text, points };
 };
+/** 까닭에 맞는 인용문. 판정이 고르지 못했으면 다른 까닭의 인용문 대신 발언 전체를 쓴다 */
+const quoteFor = (l: TurnLog, key: "groundQuote" | "careQuote") => verifyQuote(l.judgment[key], l.userText) || l.userText;
 /** 점수를 깎은 말부터 고르고, 보여 줄 때는 턴 순서로 */
 const pickReasons = (all: ScoreReason[]): ScoreReason[] =>
   [...all]
@@ -103,7 +105,7 @@ export function scoreSession(s: Session): Scorecard {
     reasonOf(l, l.judgment.tooAggressive ? "날카롭게 들려 관계가 나빠졌어요" : "관계에 맞지 않는 말투였어요", -SHARP_COST),
   );
   for (const l of s.log) {
-    if (!isSharp(l) && l.events.relationshipDelta > 0) relReasons.push(reasonOf(l, "상대의 입장을 알아줘서 마음이 풀렸어요", null));
+    if (!isSharp(l) && l.events.relationshipDelta > 0) relReasons.push(reasonOf(l, "상대의 마음이나 입장을 알아줘서 마음이 풀렸어요", null, quoteFor(l, "careQuote")));
   }
   if (strainCost > 0) {
     // 인내심을 가장 많이 깎은 말 (같으면 나중 것)
@@ -145,7 +147,12 @@ export function scoreSession(s: Session): Scorecard {
   const logAt = new Map(s.log.map((l) => [l.turn, l]));
   const confReasons = [
     ...waverAt.map((m) => reasonOf(logAt.get(m.turn)!, WAVER_TEXT[m.kind] ?? KIND_LABEL[m.kind], m.kind === "retreat" ? -RETREAT_COST : -MOMENT_COST)),
-    ...groundedTurns.slice(0, need).map((l) => reasonOf(l, "근거나 대안을 대며 말했어요", Math.round(CONFIDENCE_GROUND / need))),
+    ...groundedTurns.slice(0, need).map((l) => {
+      const points = Math.round(CONFIDENCE_GROUND / need);
+      return l.judgment.evidence || l.judgment.alternativeProposed
+        ? reasonOf(l, "근거나 대안을 대며 말했어요", points, quoteFor(l, "groundQuote"))
+        : reasonOf(l, "상대가 기다리던 말을 했어요", points);
+    }),
   ];
   if (grounded === 0) {
     const wavers = new Set(waverAt.map((m) => m.turn));
@@ -172,7 +179,7 @@ export function scoreSession(s: Session): Scorecard {
         `${signed(sc.hidden.initialRelationship)} → ${signed(st.relationship)} (+3이어야 만점)` +
         (sharp > 0 ? ` · 날카로운 말·말투 ${sharp}번 (한 번에 -${SHARP_COST})` : "") +
         (strainCost > 0 ? ` · ${strain === "walked_out" ? "상대가 대화를 끊음" : "상대가 언짢은 채 끝남"} -${strainCost}` : "") +
-        (relReasons.length === 0 ? " · 마음을 풀거나 상하게 한 말이 없었어요" : ""),
+        (relReasons.length === 0 ? " · 처음 그대로예요" : ""),
     },
     {
       key: "clarity",

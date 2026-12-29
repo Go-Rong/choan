@@ -7,10 +7,11 @@ import { config } from "../config";
 import { generateJson } from "../llm/provider";
 import { transcript } from "../llm/prompts";
 import type { Session } from "../session/store";
+import { conditionForAi } from "../scenarios/schema";
 import { nextGoalIndex } from "../scenarios/stage";
 import { scoreSession } from "./score";
 import { endTextOf } from "../session/ending";
-import { STRAIN_TEXT, strainOf } from "./strain";
+import { isPassive, PASSIVE_TEXT, STRAIN_TEXT, strainOf } from "./strain";
 import { findMoments, headlineOf, KIND_LABEL, quadrantTextOf, quadrantOf, type FoundMoment } from "./moments";
 
 // ---------------------------------------------------------------- 코칭 LLM
@@ -38,7 +39,7 @@ export function coachPrompts(s: Session, found: FoundMoment[]) {
 - moments: 아래 '밀린 순간' 각각에 대해, 주어진 turn 번호 그대로 하나씩 쓴다.
   - innerFeeling: 그 말을 들은 순간 ${sc.counterpartRole}의 속마음. ${sc.counterpartRole}의 1인칭 혼잣말로 1~2문장. 숨은 걱정과 양보 여지가 드러나게.
   - alternatives: 그 순간 사용자가 대신 할 수 있었던 말 1~2개. ${sc.userSpeech}로, 실제로 입 밖에 낼 수 있는 자연스러운 구어체 1~2문장. 남아 있던 양보 조건을 충족하는 쪽으로. 괄호·빈칸·설명 없이 대사만.
-- summary: 대화 전체를 두 문장 이내로. 잘한 점 하나, 다음에 바꿀 점 하나.
+- summary: 대화 전체를 두 문장 이내로. 잘한 점 하나, 다음에 바꿀 점 하나. 잘한 점은 사용자가 실제로 한 말에서만 찾는다. 짧게 얼버무리거나 사과만 한 것을 차분했다거나 예의 발랐다고 칭찬하지 않는다. 잘한 점이 없으면 지어내지 말고 다음에 바꿀 점만 쓴다.
 - 실제 사람 이름·연락처 같은 개인정보는 만들어 내지 않는다.`;
 
   const user = `[상황] ${sc.situation}
@@ -49,7 +50,7 @@ export function coachPrompts(s: Session, found: FoundMoment[]) {
 
 [숨은 조건 — 이제 공개]
 - 상대가 양보할 수 있던 최대: ${sc.outcomeLadder[sc.hidden.ceiling]}
-- 양보 조건: ${sc.hidden.triggers.map((t) => t.description).join(" / ")}
+- 양보 조건: ${sc.hidden.triggers.map(conditionForAi).join(" / ")}
 - 상대의 속마음(걱정): ${sc.hidden.fears.join(" / ")}
 
 [전체 대화]
@@ -145,6 +146,9 @@ export async function buildReport(s: Session, coach: Coach = llmCoach): Promise<
   // 관계 온도는 그대로인데 상대가 언짢거나 떠난 채 끝났으면 "관계가 상했다"가 아니라 그 사실을 말한다
   const strainText = strain && st.relationship >= relStart ? STRAIN_TEXT[strain] : null;
 
+  // 부딪히지 않고 흐리기만 했으면 "관계는 지켰지만"이라고 하지 않는다
+  const passive = quadrant === "lose_keep" && isPassive(s.log);
+
   const found = findMoments(s.log, sc, goal.target);
   let coached: CoachOutput | null = null;
   if (found.length > 0) {
@@ -183,6 +187,7 @@ export async function buildReport(s: Session, coach: Coach = llmCoach): Promise<
   const attempts = [...s.pastAttempts, summarizeAttempt(s)];
   const head = headlineOf({
     quadrant,
+    passive,
     strained: strain !== null,
     strainText,
     agreed,
@@ -218,7 +223,7 @@ export async function buildReport(s: Session, coach: Coach = llmCoach): Promise<
     relationship: { start: relStart, end: st.relationship, min: -3, max: 3 },
     stage,
     quadrant,
-    quadrantText: quadrantTextOf(quadrant, strainText),
+    quadrantText: passive ? PASSIVE_TEXT : quadrantTextOf(quadrant, strainText),
     headline: head.text,
     headlineTone: head.tone,
     reveal: {

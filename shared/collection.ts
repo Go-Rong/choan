@@ -39,6 +39,11 @@ export interface CardChange {
   newConditions: number;
 }
 
+/**
+ * 같은 양보 조건인가. 예전에는 설명 뒤에 판정 기준 문장이 붙어 저장됐다 ("설명. 덧붙임"). 그 기록도 같은 조건으로 본다.
+ */
+export const sameCondition = (a: string, b: string) => a === b || a.startsWith(`${b}. `) || b.startsWith(`${a}. `);
+
 const MAX_INNER = 3;
 
 /** 결과 보고서 하나를 도감에 더한다. 원래 도감은 바꾸지 않고 새 도감을 돌려준다. */
@@ -78,8 +83,11 @@ export function addReport(
 
   let newConditions = 0;
   for (const t of report.reveal.triggers) {
-    const c = card.conditions.find((x) => x.description === t.description);
-    if (c) c.met ||= t.met;
+    const c = card.conditions.find((x) => sameCondition(x.description, t.description));
+    if (c) {
+      c.met ||= t.met;
+      c.description = t.description;
+    }
     else {
       card.conditions.push({ description: t.description, met: t.met });
       newConditions++;

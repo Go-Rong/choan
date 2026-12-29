@@ -63,7 +63,7 @@ describe("되감기와 비교 - 발표 데모 끝까지", () => {
     ]);
     expect(f1.score.penalties).toEqual([]);
     expect(f1.score.turns).toEqual([{ turn: 1, mark: "pushed", label: f1.moments[0]!.kindLabel }]);
-    expect(f1.headline).toBe("관계는 지켰지만, 원하는 것은 얻지 못했어요.");
+    expect(f1.headline).toBe("관계가 나빠지지는 않았지만, 원하는 것을 제대로 말하지 못했어요.");
 
     // 밀린 순간 클릭 → 1턴 직전으로 되감기
     const v2 = (await request(a).post(`/api/sessions/${id}/rewind`).send({ turn: 1 }).expect(200)).body as SessionView;

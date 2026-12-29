@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addReport, cardKey, parseCollection, type Collection } from "../shared/collection";
+import { mergeCard } from "../shared/records";
 import type { FeedbackReport } from "../shared/types";
 
 function report(over: Partial<FeedbackReport> & { stageNo?: number | null; cleared?: boolean } = {}): FeedbackReport {
@@ -92,6 +93,19 @@ describe("속마음 도감", () => {
     const { collection } = addReport(empty, "noise", "rank", r);
     expect(collection[cardKey("noise", "rank")]!.bestLabel).toBeNull();
     expect(empty).toEqual({});
+  });
+
+  it("판정 기준이 붙어 저장된 예전 조건은 새 설명과 같은 조건으로 보고 바꾼다", () => {
+    const key = cardKey("salary", "rulebook");
+    const old = addReport({}, "salary", "rulebook", report(), 1).collection;
+    old[key]!.conditions[0]!.description = "성과. 그냥 언급하는 것만으로는 충족하지 않는다";
+    const next = addReport(old, "salary", "rulebook", report(), 2);
+    expect(next.change.newConditions).toBe(0);
+    expect(next.collection[key]!.conditions.map((c) => c.description)).toEqual(["성과", "시세"]);
+    // 계정에 남은 예전 기록과 합쳐도 두 줄이 되지 않는다
+    const fresh = next.collection[key]!;
+    for (const m of [mergeCard(old[key]!, fresh), mergeCard({ ...old[key]!, updatedAt: 9 }, fresh)])
+      expect(m.conditions.map((c) => c.description)).toEqual(["성과", "시세"]);
   });
 
   it("상대 혼잣말은 최근 3개까지만, 겹치지 않게", () => {

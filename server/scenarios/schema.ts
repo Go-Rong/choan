@@ -19,13 +19,20 @@ export const RulesSchema = z
 
 const TriggerSchema = z.object({
   id: z.string().regex(/^[a-z_]+$/),
+  /** 결과 화면과 도감에도 그대로 보인다 */
   description: z.string(),
+  /** 판정 AI에게만 주는 덧붙임 기준. 화면에는 나오지 않는다 */
+  judgeNote: z.string().optional(),
   /**
    * 핵심 조건: 이 조건을 채우기 전에는 상한(ceiling) 바로 아래 단계에서 멈춘다.
    * 상식만으로는 닿지 않는, 물어보거나 알아채야 하는 속마음에 쓴다.
    */
   key: z.boolean().optional(),
 });
+
+/** AI에게 줄 때 쓰는 조건 설명 (덧붙임 기준까지). 화면에는 description만 보낸다 */
+export const conditionForAi = (t: { description: string; judgeNote?: string }): string =>
+  t.judgeNote ? `${t.description}. ${t.judgeNote}` : t.description;
 
 /** 도전 단계에서 바뀌는 숨은 설정. 목표만 올리면 깰 수 없으므로 상대도 같이 바꾼다. */
 export const StageOverrideSchema = z.object({

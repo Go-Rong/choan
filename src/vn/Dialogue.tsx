@@ -1,5 +1,5 @@
 import { ga } from "../../shared/josa";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTypewriter } from "./Stage";
 
 /** 미연시식 대사창: 이름표 + 한 자씩 나오는 대사. 스크린리더에는 대사 전체를 한 번에 읽어 준다. */
@@ -25,12 +25,34 @@ export function Dialogue({
     onTyping?.(typing);
   }, [typing, onTyping]);
 
+  // 긴 내 말은 두 줄까지만 보이고, 잘렸을 때만 펼치는 버튼이 나온다
+  const mine = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    setOpen(false);
+    const el = mine.current;
+    if (!el) return setCut(false);
+    const measure = () => {
+      if (!el.classList.contains("open")) setCut(el.scrollHeight > el.clientHeight + 4);
+    };
+    el.classList.remove("open");
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [myLine]);
+
   return (
     <div className="dialogue-wrap">
       {myLine && (
-        <p className="my-line">
+        <p ref={mine} className={`my-line${open ? " open" : ""}`}>
           <span className="who">{myName}</span> {myLine}
         </p>
+      )}
+      {myLine && cut && (
+        <button type="button" className="my-more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? "접기" : "내 말 다 보기"}
+        </button>
       )}
       <div className="dialogue" onClick={tw.done ? undefined : tw.skip}>
         <span className="nametag">{name}</span>

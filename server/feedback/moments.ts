@@ -3,8 +3,9 @@
 
 import type { AttemptSummary, MomentKind, Quadrant } from "../../shared/types";
 import { eul, ro } from "../../shared/josa";
+import { PASSIVE_TEXT } from "./strain";
 import { verifyQuote } from "../llm/quote";
-import type { Scenario } from "../scenarios/schema";
+import { conditionForAi, type Scenario } from "../scenarios/schema";
 import type { TurnLog } from "../session/store";
 
 export const MAX_MOMENTS = 3;
@@ -111,7 +112,7 @@ function describe(
     case "emotional_only":
       return `서운함이나 사정만 말하고 근거나 대안이 없었어요. 상대는 들어 줄 명분이 없어 양보하지 않았어요.`;
     case "too_indirect":
-      return `무엇을 원하는지 분명히 말하지 않아서, 상대가 못 알아들은 척 넘어갔어요.`;
+      return `무엇을 원하는지 분명히 말하지 않아서, 상대가 움직일 이유가 없었어요.`;
     case "honorific":
       return `관계에 맞지 않는 말투라 상대가 기분이 상했어요.`;
     case "missed":
@@ -140,7 +141,7 @@ export function allMoments(
   scenario: Scenario,
   goalTarget: number = scenario.hidden.ceiling,
 ): FoundMoment[] {
-  const triggerDesc = new Map(scenario.hidden.triggers.map((t) => [t.id, t.description]));
+  const triggerDesc = new Map(scenario.hidden.triggers.map((t) => [t.id, conditionForAi(t)]));
   const candidates: FoundMoment[] = [];
 
   for (const entry of log) {
@@ -194,6 +195,8 @@ export function quadrantOf(goalMet: boolean, relStart: number, relEnd: number, s
  */
 export function headlineOf(input: {
   quadrant: Quadrant;
+  /** 말끝을 흐리거나 물러서기만 하다 끝났는가 (strain.ts의 isPassive) */
+  passive?: boolean;
   /** 상대가 언짢거나 떠난 채 끝났는가 */
   strained?: boolean;
   /** 관계 온도는 그대로인데 언짢게 끝났을 때의 문구 */
@@ -240,6 +243,7 @@ export function headlineOf(input: {
       tone: "partial",
     };
   }
+  if (input.passive) return { text: PASSIVE_TEXT, tone: "same" };
   return { text: quadrantTextOf(input.quadrant, input.strainText ?? null), tone: input.quadrant };
 }
 

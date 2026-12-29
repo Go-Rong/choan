@@ -9,6 +9,7 @@ import { eul, eun, ro } from "../shared/josa";
 import { buildReport, coachPrompts, type Coach } from "../server/feedback/report";
 import { closeNow, initState, step } from "../server/engine/engine";
 import { resolveRules } from "../server/engine/rules";
+import { judgeSystemPrompt } from "../server/llm/prompts";
 import { getScenario } from "../server/scenarios/loader";
 import type { Session, TurnLog } from "../server/session/store";
 import type { FeedbackReport, SessionView } from "../shared/types";
@@ -342,6 +343,40 @@ describe("채점표: 결과·관계·명확성·자신감 (코드, 결정적)", 
     const rel = item(s, "relationship");
     expect(rel.points).toBe(6);
     expect(rel.reasons.at(-1)).toMatchObject({ quote: "그냥 주세요 2", points: -4 });
+  });
+
+  it("까닭마다 그 까닭에 맞는 말을 인용하고, 없으면 다른 까닭의 인용문을 빌려 쓰지 않는다", () => {
+    const text = "서운하신 거 알아요. 대신 다음 주 토요일에 갈게요";
+    const j = { alternativeProposed: true, faceSaving: true, quote: "서운하신 거 알아요" };
+    const s = sessionFrom([[text, { ...j, groundQuote: "대신 다음 주 토요일에 갈게요", careQuote: "서운하신 거 알아요" }]]);
+    expect(item(s, "confidence").reasons[0]!.quote).toBe("대신 다음 주 토요일에 갈게요");
+    expect(item(s, "relationship").reasons[0]!.quote).toBe("서운하신 거 알아요");
+    const missing = sessionFrom([[text, { ...j, groundQuote: "원문에 없는 말" }]]);
+    expect(item(missing, "confidence").reasons[0]!.quote).toBe(text);
+  });
+
+  it("흐리거나 물러서기만 했으면 관계를 지켰다고 칭찬하지 않는다", async () => {
+    const end = async (turns: [string, Partial<Judgment>][]) => {
+      const s = sessionFrom(turns);
+      s.state = closeNow(s.state, salary);
+      return buildReport(s, okCoach);
+    };
+    const r = await end([["네…", { tooIndirect: true }], ["죄송해요…", { swayedByPressure: true }]]);
+    expect(r.headline).toBe("관계가 나빠지지는 않았지만, 원하는 것을 제대로 말하지 못했어요.");
+    expect(r.quadrantText).toBe(r.headline);
+    expect(r.headlineTone).toBe("same");
+    // 한 번이라도 근거를 댔거나, 흐린 말이 절반 이하면 예전대로
+    const tried = await end([["네…", { tooIndirect: true }], ["그게…", { tooIndirect: true }], ["매출 20%요", { evidence: true }]]);
+    expect(tried.quadrantText).toBe("관계는 지켰지만, 원하는 것은 얻지 못했어요.");
+    const half = await end([["네…", { tooIndirect: true }], ["5% 주세요", { requestedLevel: 5 }]]);
+    expect(half.quadrantText).toBe("관계는 지켰지만, 원하는 것은 얻지 못했어요.");
+  });
+
+  it("판정용 덧붙임 기준은 판정 AI에만 가고 결과에는 나오지 않는다", () => {
+    const holiday = getScenario("holiday");
+    const note = holiday.hidden.triggers.find((t) => t.judgeNote)!.judgeNote!;
+    expect(judgeSystemPrompt(holiday, "jeong")).toContain(note);
+    expect(holiday.hidden.triggers.every((t) => !t.description.includes("충족"))).toBe(true);
   });
 
   it("같은 기록이면 언제나 같은 점수다", () => {

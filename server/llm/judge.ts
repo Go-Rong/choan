@@ -38,6 +38,8 @@ export function sanitizeJudgment(raw: Judgment, scenario: Scenario, utterance: s
     emotionalOnly: raw.emotionalOnly && triggersMet.length === 0,
     requestedLevel: lvl !== null && Number.isInteger(lvl) && lvl >= 0 && lvl <= top ? lvl : null,
     quote: verifyQuote(raw.quote, utterance),
+    groundQuote: verifyQuote(raw.groundQuote, utterance),
+    careQuote: verifyQuote(raw.careQuote, utterance),
   };
 }
 

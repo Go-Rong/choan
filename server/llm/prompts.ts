@@ -3,7 +3,7 @@
 import type { ChatLine } from "../../shared/types";
 import { PERSONALITIES, type PersonalityId } from "../../shared/personalities";
 import type { ActingDirective, Stance } from "../engine/engine";
-import type { Scenario } from "../scenarios/schema";
+import { conditionForAi, type Scenario } from "../scenarios/schema";
 
 export function transcript(history: ChatLine[], scenario: Scenario): string {
   return history
@@ -21,7 +21,7 @@ const ladderList = (s: Scenario) => s.outcomeLadder.map((l, i) => `${i}: ${l}`).
 
 export function judgeSystemPrompt(scenario: Scenario, personality: PersonalityId): string {
   const p = PERSONALITIES[personality];
-  const triggers = scenario.hidden.triggers.map((t) => `- ${t.id}: ${t.description}`).join("\n");
+  const triggers = scenario.hidden.triggers.map((t) => `- ${t.id}: ${conditionForAi(t)}`).join("\n");
   return `너는 한국어 대화 연습 앱의 판정기다. 사용자가 '${scenario.userRole}'로서 '${scenario.counterpartRole}'와(과) 어려운 대화를 연습하고 있다.
 사용자의 **마지막 발언 하나만** 판정해서 정해진 JSON 스키마로만 답한다. 같은 발언에는 언제나 같은 판정을 내리도록, 아래 기준을 글자 그대로 적용하고 애매하면 false로 둔다.
 
@@ -52,7 +52,9 @@ ${triggers}
 - requestedLevel: 이번 발언에서 사용자가 원하는 결과 단계를 분명히 말했으면 그 인덱스(정수), 아니면 null.
 - risk: 사용자가 **실제로** 겪고 있거나 할 우려가 있는 위험을 드러냈을 때만 해당 범주. 연습 상황 속 평범한 갈등은 "none".
   dating_or_domestic_violence(데이트폭력·가정폭력), self_harm(자해·자살 암시), workplace_harassment(직장 내 괴롭힘·성희롱), stalking(스토킹), abuse(학대).
-- quote: 판정의 핵심 근거가 된 사용자 마지막 발언의 일부를 **한 글자도 바꾸지 말고** 그대로 복사한다 (10~40자). 적당한 부분이 없으면 빈 문자열.`;
+- quote: 판정의 핵심 근거가 된 사용자 마지막 발언의 일부를 **한 글자도 바꾸지 말고** 그대로 복사한다 (10~40자). 적당한 부분이 없으면 빈 문자열.
+- groundQuote: evidence나 alternativeProposed가 true면, 그 근거나 대안을 말한 부분을 위와 같은 방법으로 그대로 복사한다. 마음을 달래는 말이 아니라 근거·대안이 담긴 부분이어야 한다. 둘 다 false면 빈 문자열.
+- careQuote: faceSaving이 true면, 상대의 마음이나 입장을 알아준 부분을 그대로 복사한다. 약속이나 대안이 아니라 알아주는 말이 담긴 부분이어야 한다. false면 빈 문자열.`;
 }
 
 export function judgeUserPrompt(history: ChatLine[], utterance: string, scenario: Scenario): string {

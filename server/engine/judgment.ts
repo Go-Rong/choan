@@ -34,6 +34,11 @@ export const JudgmentSchema = z.object({
   // 추가 필드: 안전 판정 (6장)
   risk: z.enum(RISK_CATEGORIES),
   quote: z.string(),
+  // 추가 필드: 결과 화면에서 점수의 까닭마다 맞는 말을 보여 주려고 따로 받는 인용문
+  /** 근거나 대안을 댄 부분 (evidence·alternativeProposed) */
+  groundQuote: z.string(),
+  /** 상대의 마음·입장을 알아준 부분 (faceSaving) */
+  careQuote: z.string(),
 });
 
 export type Judgment = z.infer<typeof JudgmentSchema>;
@@ -58,5 +63,7 @@ export function neutralJudgment(): Judgment {
     requestedLevel: null,
     risk: "none",
     quote: "",
+    groundQuote: "",
+    careQuote: "",
   };
 }

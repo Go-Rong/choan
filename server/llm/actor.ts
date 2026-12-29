@@ -29,11 +29,23 @@ export type LineGenerator = (system: string, user: string) => Promise<string | n
 export const llmLineGenerator: LineGenerator = (system, user) =>
   generateText({ model: config.models.actor, system, user, maxTokens: 400, fast: true, purpose: "actor" });
 
+/** 대사 전체를 감싼 따옴표만 벗긴다. "'그냥'이라니"처럼 대사 속 낱말에 붙은 따옴표는 둔다 */
+function unwrapQuotes(t: string): string {
+  const isQuote = (c: string | undefined) => c !== undefined && /["“”'‘’]/.test(c);
+  const count = [...t].filter((c) => isQuote(c)).length;
+  if (count === 2 && isQuote(t[0]) && isQuote(t.at(-1))) return t.slice(1, -1);
+  // 짝이 없는 따옴표 하나가 앞이나 뒤에 남았다
+  if (count === 1) return t.replace(/^["“”'‘’]|["“”'‘’]$/g, "");
+  // 큰따옴표로 감싼 대사 안에 작은따옴표가 있다
+  const inner = /^["“]([^"“”]*)["”]$/.exec(t);
+  return inner ? inner[1]! : t;
+}
+
 /** 이름표·따옴표·줄바꿈 정리 */
 export function cleanLine(raw: string, counterpartRole: string): string {
   let t = raw.trim();
   t = t.replace(new RegExp(`^(상대|${counterpartRole})\\s*(\\([^)]*\\))?\\s*[:：]\\s*`), "");
-  t = t.replace(/^["“'‘]+|["”'’]+$/g, "");
+  t = unwrapQuotes(t);
   return t.replace(/\s*\n+\s*/g, " ").trim();
 }
 

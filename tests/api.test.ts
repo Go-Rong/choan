@@ -54,7 +54,7 @@ const scenarios = loadScenarios();
 function hiddenStrings(): string[] {
   const out: string[] = [];
   for (const s of scenarios.values()) {
-    for (const t of s.hidden.triggers) out.push(t.id, t.description);
+    for (const t of s.hidden.triggers) out.push(t.id, t.description, t.judgeNote ?? "");
     out.push(...s.hidden.fears, ...s.hidden.redLines, ...s.hidden.guardKeywords);
     // 도전 단계에서 더해지는 숨은 설정도
     for (const g of s.goalOptions) {

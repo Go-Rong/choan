@@ -122,9 +122,10 @@ export function Intro({ onStart, member }: { onStart: (scenarioId?: string) => v
     return () => document.documentElement.classList.remove("snap");
   }, []);
 
-  const Start = ({ label = member ? "연습 시작하기" : "비회원으로 시작하기" }: { label?: string }) => (
+  // 컴포넌트로 만들면 이 화면이 다시 그려질 때마다 버튼이 새로 생겨 클릭이 씹힌다
+  const startButton = (
     <button type="button" className="primary cta" onClick={() => onStart()}>
-      {label}
+      {member ? "연습 시작하기" : "비회원으로 시작하기"}
     </button>
   );
 
@@ -148,7 +149,7 @@ export function Intro({ onStart, member }: { onStart: (scenarioId?: string) => v
         </h2>
         <p className="lead r">AI 상대와 미리 부딪혀 보고, 끝나면 상대의 속마음을 알려 드려요.</p>
         <div className="r">
-          <Start />
+          {startButton}
           <ul className="quick" aria-label="자주 쓰는 상황으로 바로 시작하기">
             {QUICK.map((q) => (
               <li key={q.id}>
@@ -273,18 +274,18 @@ export function Intro({ onStart, member }: { onStart: (scenarioId?: string) => v
           연습해 볼까요?
         </h2>
         <div className="r">
-          <Start />
+          {startButton}
           <Terms />
         </div>
         <p className="fine r">
           연습용 서비스예요. 지금 실제로 위험하다면 <a href="tel:112">112</a>, 마음이 많이 힘들다면{" "}
-          <a href="tel:109">109</a>로 연락하세요. 대화는 저장하지 않아요. 상대 캐릭터 그림과 대사는 AI가 만들었어요.
+          <a href="tel:109">109</a>로 연락하세요. 대화 내용은 저장하지 않아요. 상대 캐릭터 그림과 대사는 AI가 만들었어요.
         </p>
       </section>
 
       {!heroVisible && !lastVisible && (
         <div className="floating-cta">
-          <Start />
+          {startButton}
         </div>
       )}
     </article>

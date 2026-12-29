@@ -2,7 +2,7 @@
 // 로그인하면 브라우저 기록과 계정 기록을 합친다. 합칠 때 아무것도 잃지 않게 "더 많이 알게 된 쪽"을 남긴다.
 // 저장·화면과 떨어진 순수 함수라서 테스트로 검사한다.
 
-import { parseCollection, type Collection, type CollectionCard } from "./collection";
+import { parseCollection, sameCondition, type Collection, type CollectionCard } from "./collection";
 
 /** 상황 id → 달성한 가장 높은 단계 */
 export type Progress = Record<string, number>;
@@ -52,8 +52,12 @@ export function mergeCard(a: CollectionCard, b: CollectionCard): CollectionCard 
   const [recent, older] = a.updatedAt >= b.updatedAt ? [a, b] : [b, a];
   const conditions = recent.conditions.map((c) => ({ ...c }));
   for (const c of older.conditions) {
-    const same = conditions.find((x) => x.description === c.description);
-    if (same) same.met ||= c.met;
+    const same = conditions.find((x) => sameCondition(x.description, c.description));
+    if (same) {
+      same.met ||= c.met;
+      // 판정 기준이 붙은 예전 설명보다 짧은 새 설명을 남긴다
+      if (c.description.length < same.description.length) same.description = c.description;
+    }
     else conditions.push({ ...c });
   }
   const ceiling = recent.ceilingStage >= older.ceilingStage ? recent : older;
