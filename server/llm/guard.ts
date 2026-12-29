@@ -32,6 +32,9 @@ const FINAL_WORDS = /최종\s*(?:적으로|적인)?\s*(?:결정|결론|확정|�
 // 이름을 모를 때 AI가 쓰는 자리 표시: "OOOO 씨", "00씨", "○○아", "[이름]" ("100만 원" 같은 숫자는 아니다)
 const NAME_BLANK = /[○◯〇●△□*_]{2,}|(?<![0-9A-Za-z])[O0oXx]{2,}\s*(?:씨|님|사원|주임|대리|과장|선생|아(?![가-힣])|야(?![가-힣]))|[[{<][^\]}>]*[\]}>]/;
 
+// 제안을 받지 않았다는 말: "고사하면서", "사양까지 하며", "마다하고", "제안을 뿌리치고"
+const DECLINED = /(?:고사|거절|사양|거부|마다|포기)(?:까지|도|를|을)?\s*(?:하|했|한|할|해)|뿌리치|뿌리쳤|물리치|물리쳤/;
+
 interface PercentMention {
   value: number;
   end: number;
@@ -88,7 +91,7 @@ export function checkLine(line: string, ctx: GuardContext): GuardResult {
   if (blank) violations.push(`이름 자리 표시 "${blank[0]}" (이름은 부르지 않는다)`);
 
   // 6) "보류 중"이라는 말을 거절한 것으로 바꿔 받는 말 (프롬프트로만 막으면 자주 되풀이된다)
-  const declined = /보류/.test(ctx.lastUserText) && !/고사|거절/.test(ctx.lastUserText) ? line.match(/(?:고사|거절|마다)(?:하|했|한|할)/) : null;
+  const declined = /보류/.test(ctx.lastUserText) && !DECLINED.test(ctx.lastUserText) ? line.match(DECLINED) : null;
   if (declined) violations.push(`사용자는 "보류"라고 했는데 거절한 것으로 바꿔 말함 "${declined[0]}"`);
 
   return { ok: violations.length === 0, violations };

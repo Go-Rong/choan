@@ -216,6 +216,10 @@ describe("보류를 거절로 바꿔 받는 말", () => {
     checkLine(line, { outcomeLadder: ["반대", "허락"], allowedOffer: 0, guardKeywords: [], ladderPhrases: {}, lastUserText }).ok;
   it("사용자가 보류라고 했을 때만 막는다", () => {
     expect(ok("제안까지 고사하면서 남아 줘서 고맙네요.", "제안은 보류하고 있어요")).toBe(false);
+    for (const l of ["타사 제안까지 사양하면서 남아 줘서 고마워요.", "제안을 거절까지 하면서요?", "제안도 뿌리치고 남았군요.", "제안을 포기했다니 놀랐어요."])
+      expect(ok(l, "제안은 보류하고 있어요")).toBe(false);
+    expect(ok("제안까지 사양하면서 남아 줘서 고맙네요.", "제안은 사양했어요")).toBe(true);
+    expect(ok("업무 사양서는 다 봤어요.", "제안은 보류하고 있어요")).toBe(true);
     expect(ok("제안을 보류하고 있다니 고맙네요.", "제안은 보류하고 있어요")).toBe(true);
     expect(ok("제안까지 고사하면서 남아 줘서 고맙네요.", "제안은 거절했어요")).toBe(true);
   });
