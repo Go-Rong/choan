@@ -103,13 +103,43 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs: number = 
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
-// 대화를 시작할 때 받은 열쇠. 메모리에만 두고(새로고침하면 사라짐), 그 대화의 요청에만 붙인다.
+// 대화를 시작할 때 받은 열쇠. 그 대화의 요청에만 붙인다.
 const sessionKeys = new Map<string, string>();
 /** 이 대화의 요청에 붙일 헤더 (음성 요청처럼 call을 거치지 않는 곳에서도 쓴다) */
 export const sessionHeaders = (id: string): Record<string, string> => {
   const key = sessionKeys.get(id);
   return key ? { [SESSION_KEY_HEADER]: key } : {};
 };
+
+// 새로고침해도 대화를 이어 가도록, 대화 중에만 번호와 열쇠를 이 탭에 둔다 (탭을 닫으면 사라짐). 대화 내용은 두지 않는다.
+const TALK_KEY = "ttr.talk";
+export function keepTalk(id: string) {
+  try {
+    const key = sessionKeys.get(id);
+    if (key) sessionStorage.setItem(TALK_KEY, JSON.stringify({ id, key }));
+  } catch {
+    // 저장소를 막아 둔 브라우저에서는 새로고침하면 처음부터 한다
+  }
+}
+export function forgetTalk() {
+  try {
+    sessionStorage.removeItem(TALK_KEY);
+  } catch {
+    // 지울 것이 없다
+  }
+}
+/** 새로고침 전에 하던 대화의 번호. 없거나 값이 깨졌으면 null */
+export function keptTalk(): string | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(TALK_KEY) ?? "null") as { id?: unknown; key?: unknown } | null;
+    if (typeof v?.id !== "string" || typeof v.key !== "string") return null;
+    sessionKeys.set(v.id, v.key);
+    return v.id;
+  } catch {
+    return null;
+  }
+}
+
 const inSession = <T>(id: string, path: string, init?: RequestInit, timeoutMs?: number) =>
   call<T>(`/sessions/${id}${path}`, { ...init, headers: { ...sessionHeaders(id), ...init?.headers } }, timeoutMs);
 

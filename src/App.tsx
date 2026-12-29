@@ -8,14 +8,17 @@ import { Swap } from "./screens/Swap";
 import { Result } from "./screens/Result";
 import { Collection } from "./screens/Collection";
 import { Admin } from "./screens/Admin";
+import { LoadFailed } from "./screens/LoadFailed";
 import { Account } from "./screens/Account";
 import { useTheme } from "./theme";
 import { startGuest, useAccount } from "./account";
-import { api } from "./api";
+import { api, ApiError, forgetTalk, keepTalk, keptTalk } from "./api";
 import { logPage } from "./log";
 
 type Screen =
   | { name: "intro" }
+  /** 새로고침 뒤 하던 대화를 다시 받는 중. gone: 서버에서 지워져 다시 시도해도 소용없음 */
+  | { name: "resume"; sessionId: string; error?: string; gone?: boolean }
   | { name: "setup"; scenarioId?: string }
   | { name: "chat"; session: SessionView; hint?: Moment }
   | { name: "result"; session: SessionView }
@@ -25,14 +28,44 @@ type Screen =
   | { name: "admin" };
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>({ name: "intro" });
+  const [screen, setScreen] = useState<Screen>(() => {
+    const sessionId = keptTalk();
+    return sessionId ? { name: "resume", sessionId } : { name: "intro" };
+  });
   const toIntro = () => setScreen({ name: "intro" });
   const toSetup = () => setScreen({ name: "setup" });
   const toCollection = () => setScreen({ name: "collection" });
   const toAccount = () => setScreen({ name: "account" });
   const [theme, toggleTheme] = useTheme();
   const account = useAccount();
-  useEffect(() => logPage(screen.name), [screen.name]);
+  useEffect(() => {
+    if (screen.name !== "resume") logPage(screen.name);
+  }, [screen.name]);
+
+  // 대화 화면에 있는 동안만 이어 할 대화를 기억한다
+  const talkId = screen.name === "chat" ? screen.session.sessionId : null;
+  useEffect(() => {
+    if (talkId) keepTalk(talkId);
+    else if (screen.name !== "resume") forgetTalk();
+  }, [talkId, screen.name]);
+
+  async function resume(sessionId: string) {
+    let next: Screen;
+    try {
+      next = { name: "chat", session: await api.session(sessionId) };
+    } catch (e) {
+      const gone = e instanceof ApiError && e.status === 404;
+      const error = gone ? "하던 대화가 서버에서 지워져 이어 갈 수 없어요." : (e as Error).message;
+      next = { name: "resume", sessionId, error, gone };
+    }
+    // 기다리는 동안 다른 화면으로 갔으면 끌어오지 않는다
+    setScreen((now) => (now.name === "resume" ? next : now));
+  }
+  useEffect(() => {
+    if (screen.name === "resume") void resume(screen.sessionId);
+    // 화면이 켜질 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function nextStage(session: SessionView, goalIndex: number) {
     const view = await api.start({
@@ -89,6 +122,22 @@ export function App() {
         </div>
       </header>
       <main className="app-main">
+        {screen.name === "resume" &&
+          (screen.error ? (
+            <LoadFailed
+              message={screen.error}
+              action={screen.gone ? "처음부터 다시 시작하기" : undefined}
+              onRetry={() => {
+                if (screen.gone) return toSetup();
+                setScreen({ name: "resume", sessionId: screen.sessionId });
+                void resume(screen.sessionId);
+              }}
+            />
+          ) : (
+            <p className="loading" role="status">
+              하던 대화를 불러오는 중이에요…
+            </p>
+          ))}
         {screen.name === "intro" && <Intro
             onStart={(scenarioId) => {
               setScreen({ name: "setup", scenarioId });

@@ -127,3 +127,49 @@ describe("브라우저 저장 실패", () => {
     expect(localSaveFailed()).toBe(false);
   });
 });
+
+describe("새로고침하면 하던 대화 이어 하기", () => {
+  function tab() {
+    const m = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+    });
+    return m;
+  }
+
+  it("새로고침한 뒤에도 같은 열쇠로 대화를 다시 받고, 저장소에는 번호와 열쇠만 둔다", async () => {
+    const m = tab();
+    const sent: Record<string, string>[] = [];
+    vi.stubGlobal("fetch", async (_u: string, init: RequestInit) => {
+      sent.push(init.headers as Record<string, string>);
+      return { ok: true, status: 200, json: async () => ({ sessionId: "s1", sessionKey: "k1", history: [{ text: "비밀 얘기" }] }) };
+    });
+    const before = await import("../src/api");
+    await before.api.start({ scenarioId: "holiday", personality: "x", goalIndex: 0 });
+    before.keepTalk("s1");
+    expect([...m.values()]).toEqual([JSON.stringify({ id: "s1", key: "k1" })]);
+
+    vi.resetModules(); // 새로고침: 메모리의 열쇠가 사라진다
+    const after = await import("../src/api");
+    expect(after.keptTalk()).toBe("s1");
+    await after.api.session("s1");
+    expect(sent.at(-1)).toMatchObject({ "X-Session-Key": "k1" });
+
+    after.forgetTalk();
+    expect(after.keptTalk()).toBeNull();
+  });
+
+  it("값이 깨졌거나 저장소가 막혀 있으면 처음부터 시작한다", async () => {
+    const m = tab();
+    const { keptTalk, keepTalk, forgetTalk } = await import("../src/api");
+    for (const bad of ["{", "null", "[]", '{"id":1,"key":"k"}', '{"id":"s1"}']) {
+      m.set("ttr.talk", bad);
+      expect(keptTalk()).toBeNull();
+    }
+    vi.stubGlobal("sessionStorage", undefined);
+    expect(keptTalk()).toBeNull();
+    expect(() => (keepTalk("s1"), forgetTalk())).not.toThrow();
+  });
+});

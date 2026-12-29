@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { forgetTalk } from "../api";
 import { logProgramError } from "../log";
 
 /** 화면을 그리다 오류가 나면 빈 화면 대신 안내와 새로고침 버튼을 보여 준다 */
@@ -11,6 +12,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { broken: 
 
   componentDidCatch(e: unknown) {
     logProgramError(e);
+    // 그 대화 때문에 깨졌을 수 있으니, 새로고침하면 이어 하지 않고 처음부터 시작한다
+    forgetTalk();
   }
 
   render() {
