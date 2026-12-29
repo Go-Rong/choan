@@ -347,6 +347,17 @@ h2[tabindex="-1"]:focus {
   display: flex;
   flex-direction: column;
 }
+/* 버튼이 셋인 호칭 단계도 좁은 화면에서 한 줄로 */
+.setup .action-bar button {
+  white-space: nowrap;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+@media (max-width: 359px) {
+  .setup .action-bar button.primary {
+    white-space: normal;
+  }
+}
 .progress {
   height: 4px;
   border-radius: 4px;

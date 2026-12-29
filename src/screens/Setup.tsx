@@ -6,12 +6,13 @@ import { CustomForm } from "./CustomForm";
 import { LoadFailed } from "./LoadFailed";
 import { PolicyLinks } from "./PolicyLinks";
 import { eul, eun } from "../../shared/josa";
+import { MAX_CALL_NAME, parseCallName } from "../../shared/callName";
 import { isLocked } from "../progress";
 
-/** 단계: 상황 → (내 상황 직접 넣기) → 상대 성격 → 목표 */
-type Step = "scenario" | "custom" | "personality" | "goal";
+/** 단계: 상황 → (내 상황 직접 넣기) → 상대 성격 → 목표 → 호칭(선택) */
+type Step = "scenario" | "custom" | "personality" | "goal" | "callName";
 
-const STEP_NO: Record<Step, number> = { scenario: 1, custom: 1, personality: 2, goal: 3 };
+const STEP_NO: Record<Step, number> = { scenario: 1, custom: 1, personality: 2, goal: 3, callName: 4 };
 
 export function Setup({
   onStarted,
@@ -30,6 +31,7 @@ export function Setup({
   const [custom, setCustom] = useState<PublicScenario | null>(null);
   const [personality, setPersonality] = useState("");
   const [goalIndex, setGoalIndex] = useState(0);
+  const [callName, setCallName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -69,12 +71,15 @@ export function Setup({
     if (s) choose(s);
   }
 
-  async function start() {
-    if (!scenario || !personality) return;
+  /** name: 상대가 부를 호칭. 건너뛰면 null */
+  async function start(name: string | null) {
+    if (!scenario || !personality || starting) return;
+    const parsed = parseCallName(name);
+    if (parsed.error) return setError(parsed.error);
     setStarting(true);
     setError(null);
     try {
-      onStarted(await api.start({ scenarioId: scenario.id, personality, goalIndex }));
+      onStarted(await api.start({ scenarioId: scenario.id, personality, goalIndex, callName: parsed.value }));
     } catch (err) {
       setError((err as Error).message);
       setStarting(false);
@@ -92,8 +97,10 @@ export function Setup({
   }
 
   const no = STEP_NO[step];
-  const back = () =>
-    setStep(step === "goal" ? "personality" : step === "personality" ? (scenario?.custom ? "custom" : "scenario") : "scenario");
+  const back = () => {
+    setError(null);
+    setStep(step === "callName" ? "goal" : step === "goal" ? "personality" : step === "personality" ? (scenario?.custom ? "custom" : "scenario") : "scenario");
+  };
 
   let title = "";
   let body: React.ReactNode = null;
@@ -202,15 +209,52 @@ export function Setup({
         </p>
       </>
     );
-    next = { label: starting ? "준비 중…" : "대화 시작하기", disabled: starting, go: () => void start() };
+    next = { label: "다음", disabled: false, go: () => setStep("callName") };
+  } else if (step === "callName" && scenario) {
+    title = "상대가 부를 호칭(별명)을 정하시겠어요?";
+    body = (
+      <form
+        id="call-name-form"
+        className="custom-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (callName.trim()) void start(callName);
+        }}
+      >
+        <p className="hint" id="call-name-help">
+          <Lock className="ico" aria-hidden="true" />{" "}
+          실명 대신 별명이나 직급을 써도 돼요. 입력 내용은 AI(Google)로 전달되니 실명·연락처는 쓰지 마세요.
+        </p>
+        <div className="field">
+          <label htmlFor="call-name">호칭 (선택)</label>
+          <input
+            id="call-name"
+            type="text"
+            value={callName}
+            maxLength={MAX_CALL_NAME}
+            placeholder="예: 김 대리, 민수"
+            autoComplete="off"
+            disabled={starting}
+            aria-describedby="call-name-help call-name-count"
+            onChange={(e) => {
+              setCallName(e.target.value);
+              setError(null);
+            }}
+          />
+          <small id="call-name-count" className="count">
+            {callName.length}/{MAX_CALL_NAME}
+          </small>
+        </div>
+      </form>
+    );
   }
 
   return (
     <div className="setup">
       <div className="progress" aria-hidden="true">
-        <span style={{ width: `${(no / 3) * 100}%` }} />
+        <span style={{ width: `${(no / 4) * 100}%` }} />
       </div>
-      <p className="step-no">{no} / 3 단계</p>
+      <p className="step-no">{no} / 4 단계</p>
       <h2 id="setup-title" ref={headingRef} tabIndex={-1}>
         {title}
       </h2>
@@ -220,9 +264,9 @@ export function Setup({
           {error}
         </p>
       )}
-      {step === "goal" && (
+      {step === "callName" && (
         <p className="terms">
-          시작하면 만 18세 이상인 것으로 볼게요. 내가 한 말은 AI(Google)로 보내지니 이름이나 연락처는 쓰지 마세요.{" "}
+          시작하면 만 18세 이상인 것으로 볼게요. 내가 한 말은 AI(Google)로 보내지니 실명이나 연락처는 쓰지 마세요.{" "}
           {!member && "이름과 이메일 없이 시작하고, 연습 기록은 임의의 번호로 저장될 수 있어요. 언제든 지울 수 있어요. "}
           <PolicyLinks />
         </p>
@@ -237,6 +281,16 @@ export function Setup({
           <button type="button" className="primary grow" disabled={next.disabled} onClick={next.go}>
             {next.label}
           </button>
+        )}
+        {step === "callName" && (
+          <>
+            <button type="button" className="secondary" disabled={starting} onClick={() => void start(null)}>
+              {starting && !callName.trim() ? "준비 중…" : "건너뛰기"}
+            </button>
+            <button type="submit" form="call-name-form" className="primary grow" disabled={starting || !callName.trim()}>
+              {starting && callName.trim() ? "준비 중…" : "이 호칭으로 시작"}
+            </button>
+          </>
         )}
       </div>
     </div>

@@ -79,6 +79,8 @@ export interface StartSessionRequest {
   scenarioId: string;
   personality: string;
   goalIndex: number;
+  /** 상대가 나를 부를 호칭. 없으면 null */
+  callName?: string | null;
 }
 
 /** 대화 API에 붙이는 열쇠 헤더. 대화를 시작할 때 받은 sessionKey를 넣는다 */
@@ -94,6 +96,8 @@ export interface SessionView {
   personality: PublicPersonality;
   goalIndex: number;
   goalLabel: string;
+  /** 상대가 나를 부를 호칭 (다음 단계로 이어 갈 때 쓴다). 없으면 null */
+  callName: string | null;
   /** 도전 단계 번호. 연습 모드면 null */
   stage: number | null;
   history: ChatLine[];

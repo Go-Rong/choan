@@ -77,6 +77,7 @@ export function sessionView(s: Session, voice = false): SessionView {
     personality: publicPersonality(s.personality),
     goalIndex: s.goalIndex,
     goalLabel: s.scenario.goalOptions[s.goalIndex]!.label,
+    callName: s.callName ?? null,
     stage: s.scenario.goalOptions[s.goalIndex]!.stage ?? null,
     history: s.history.map((l) => ({ speaker: l.speaker, text: l.text })),
     turn: s.state.turn,

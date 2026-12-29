@@ -8,6 +8,7 @@ import { generateJson } from "../llm/provider";
 import { transcript } from "../llm/prompts";
 import type { Session } from "../session/store";
 import { conditionForAi } from "../scenarios/schema";
+import { removeCallName } from "../../shared/callName";
 import { nextGoalIndex } from "../scenarios/stage";
 import { scoreSession } from "./score";
 import { endTextOf } from "../session/ending";
@@ -40,6 +41,7 @@ export function coachPrompts(s: Session, found: FoundMoment[]) {
   - innerFeeling: 그 말을 들은 순간 ${sc.counterpartRole}의 속마음. ${sc.counterpartRole}의 1인칭 혼잣말로 1~2문장. 숨은 걱정과 양보 여지가 드러나게.
   - alternatives: 그 순간 사용자가 대신 할 수 있었던 말 1~2개. ${sc.userSpeech}로, 실제로 입 밖에 낼 수 있는 자연스러운 구어체 1~2문장. 남아 있던 양보 조건을 충족하는 쪽으로. 괄호·빈칸·설명 없이 대사만.
 - summary: 대화 전체를 두 문장 이내로. 잘한 점 하나, 다음에 바꿀 점 하나. 잘한 점은 사용자가 실제로 한 말에서만 찾는다. 짧게 얼버무리거나 사과만 한 것을 차분했다거나 예의 발랐다고 칭찬하지 않는다. 잘한 점이 없으면 지어내지 말고 다음에 바꿀 점만 쓴다. 관계 온도가 내려가지 않았으면 상대의 서운함이나 화를 더 키웠다고 쓰지 않는다.
+- 대화에 나온 사용자의 호칭이나 이름은 쓰지 않는다.
 - 실제 사람 이름·연락처 같은 개인정보는 만들어 내지 않는다.`;
 
   const user = `[상황] ${sc.situation}
@@ -164,7 +166,9 @@ export async function buildReport(s: Session, coach: Coach = llmCoach): Promise<
   const moments: Moment[] = found.map((m) => {
     const c = coached?.moments.find((x) => x.turn === m.turn);
     const alts = (c?.alternatives ?? []).map((a) => clean(a, 200)).filter(Boolean).slice(0, 2);
-    const feeling = c ? clean(c.innerFeeling, 200) : "";
+    // 속마음은 도감에 남으므로 호칭을 뺀다
+    const inner = c ? clean(c.innerFeeling, 200) : "";
+    const feeling = s.callName ? removeCallName(inner, s.callName) : inner;
     if (alts.length === 0 || !feeling) coachFallback = true;
     return {
       turn: m.turn,

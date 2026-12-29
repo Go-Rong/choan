@@ -34,6 +34,8 @@ export interface Session {
   scenario: Scenario;
   personality: PersonalityId;
   goalIndex: number;
+  /** 상대가 사용자를 부를 호칭. 이 세션에만 두고 저장하지 않는다 */
+  callName?: string | null;
   rules: EngineRules;
   state: EngineState;
   history: ChatLine[];

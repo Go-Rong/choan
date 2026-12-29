@@ -6,11 +6,14 @@ import type { Scenario } from "../scenarios/schema";
 import { config } from "../config";
 import { generateText } from "./provider";
 import { checkLine, type GuardResult } from "./guard";
-import { actorSystemPrompt, actorUserPrompt } from "./prompts";
+import { callForms, fillNameBlanks, fixDoubledTitle } from "../../shared/callName";
+import { actorSystemPrompt, actorUserPrompt, speaksCasually } from "./prompts";
 
 export interface ActInput {
   scenario: Scenario;
   personality: PersonalityId;
+  /** 상대가 사용자를 부를 호칭 (없으면 부르지 않는다) */
+  callName?: string | null;
   /** 사용자의 이번 발언까지 포함한 대화 기록 */
   history: ChatLine[];
   directive: ActingDirective;
@@ -77,7 +80,13 @@ export async function act(input: ActInput, generate: LineGenerator = llmLineGene
       ending: directive.endConversation,
     });
 
-  const system = actorSystemPrompt(scenario, input.personality);
+  const system = actorSystemPrompt(scenario, input.personality, input.callName);
+  const forms = input.callName ? callForms(input.callName, speaksCasually(scenario)) : null;
+  /** 규칙을 어기고 남은 자리 표시를 치우고, "김 대리 씨"처럼 겹친 부르는 말을 바로잡는다 */
+  const tidy = (t: string) => {
+    const filled = fillNameBlanks(t, forms);
+    return input.callName ? fixDoubledTitle(filled, input.callName) : filled;
+  };
   const violations: string[][] = [];
 
   let feedback: string[] | undefined;
@@ -88,11 +97,11 @@ export async function act(input: ActInput, generate: LineGenerator = llmLineGene
       feedback = ["빈 응답"];
       continue;
     }
-    const text = cleanLine(raw, scenario.counterpartRole);
+    const text = tidy(cleanLine(raw, scenario.counterpartRole));
     const g = guard(text);
     if (g.ok && text) return { text, source: attempt, violations };
     violations.push(g.violations.length ? g.violations : ["빈 대사"]);
     feedback = g.violations;
   }
-  return { text: fallbackLine(scenario, directive), source: "fallback", violations };
+  return { text: tidy(fallbackLine(scenario, directive)), source: "fallback", violations };
 }

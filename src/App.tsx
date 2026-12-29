@@ -72,6 +72,7 @@ export function App() {
       scenarioId: session.scenario.id,
       personality: session.personality.id,
       goalIndex,
+      callName: session.callName,
     });
     setScreen({ name: "chat", session: view });
   }

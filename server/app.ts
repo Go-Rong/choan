@@ -22,6 +22,7 @@ import { resolveRules } from "./engine/rules";
 import { loadScenarios } from "./scenarios/loader";
 import { applyStageRules, scenarioForGoal, stageRulesFor } from "./scenarios/stage";
 import { judgeUtterance, type JudgeInput, type JudgeOutput } from "./llm/judge";
+import { parseCallName } from "../shared/callName";
 import { act, type ActInput, type ActOutput } from "./llm/actor";
 import { SessionStore, type Session } from "./session/store";
 import { rewind, RewindError } from "./session/rewind";
@@ -75,6 +76,7 @@ const StartBody = z.object({
   scenarioId: z.string(),
   personality: z.enum(PERSONALITY_IDS),
   goalIndex: z.number().int().min(0),
+  callName: z.string().max(100).nullish(),
 });
 
 const TurnBody = z.object({
@@ -260,6 +262,9 @@ export function createApp(partial: Partial<AppDeps> = {}) {
     const goal = scenario.goalOptions[body.data.goalIndex];
     if (!goal) throw new HttpError(400, "없는 목표입니다");
 
+    const callName = parseCallName(body.data.callName);
+    if (callName.error) throw new HttpError(400, callName.error);
+
     // 도전 단계면 그 단계의 숨은 설정(상한·인내심·새 조건)을 쌓은 시나리오로 대화한다.
     // 단계 잠금은 브라우저가 기록을 보고 판단한다 (로그인 전이라 서버는 기록이 없다).
     // 잠긴 단계를 억지로 시작해도 숨은 조건은 결과 화면 전까지 나가지 않는다.
@@ -272,6 +277,7 @@ export function createApp(partial: Partial<AppDeps> = {}) {
       scenario: staged,
       personality: body.data.personality,
       goalIndex: body.data.goalIndex,
+      callName: callName.value,
       rules,
       state: initState(staged, goal.target),
       history: [{ speaker: "counterpart", text: staged.openingLine }],
@@ -364,6 +370,7 @@ export function createApp(partial: Partial<AppDeps> = {}) {
       const line = await withUsage(s.usage, () => deps.act({
         scenario: s.scenario,
         personality: s.personality,
+        callName: s.callName,
         history,
         directive: result.directive,
       }));

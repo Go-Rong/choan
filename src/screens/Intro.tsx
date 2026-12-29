@@ -94,7 +94,7 @@ function Figure({ expression, className }: { expression: Expression; className?:
 /** 첫 페이지: 스크롤을 내리면 한 장면씩 나타나는 소개 */
 /**
  * 첫 화면에는 한 줄만 둔다. 자세한 고지(AI 전송, 기록 저장)는 실제로 일어나기 직전인
- * 목표 고르기 화면의 "대화 시작하기" 위에 있다 (Setup.tsx)
+ * 호칭 정하기 화면의 시작 버튼 위에 있다 (Setup.tsx)
  */
 function Terms() {
   return (
