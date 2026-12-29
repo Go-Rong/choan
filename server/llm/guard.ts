@@ -29,6 +29,9 @@ const NEGATION = /(어렵|어려|안 ?돼|안 ?되|못|힘들|힘듭|무리|곤�
 // "최종 결정은 위에서 해요"처럼 누가 정하는지 말하는 것은 괜찮다
 const FINAL_WORDS = /최종\s*(?:적으로|적인)?\s*(?:결정|결론|확정|제안|입장)(?!권|은|는|을|이 (?:아니|안|나))|(?:이야기|얘기|대화|면담)(?:는|은)?\s*(?:여기까지|이만|여기서 (?:끝|마무리|마치))/;
 
+// 이름을 모를 때 AI가 쓰는 자리 표시: "OOOO 씨", "00씨", "○○아", "[이름]" ("100만 원" 같은 숫자는 아니다)
+const NAME_BLANK = /[○◯〇●△□*_]{2,}|(?<![0-9A-Za-z])[O0oXx]{2,}\s*(?:씨|님|사원|주임|대리|과장|선생|아(?![가-힣])|야(?![가-힣]))|[[{<][^\]}>]*[\]}>]/;
+
 interface PercentMention {
   value: number;
   end: number;
@@ -79,6 +82,14 @@ export function checkLine(line: string, ctx: GuardContext): GuardResult {
   // 4) 대화가 이어지는데 결론을 못 박는 말
   const final = ctx.ending ? null : line.match(FINAL_WORDS);
   if (final) violations.push(`대화가 끝나지 않았는데 결론을 못 박는 말 "${final[0]}"`);
+
+  // 5) 이름 자리 표시
+  const blank = line.match(NAME_BLANK);
+  if (blank) violations.push(`이름 자리 표시 "${blank[0]}" (이름은 부르지 않는다)`);
+
+  // 6) "보류 중"이라는 말을 거절한 것으로 바꿔 받는 말 (프롬프트로만 막으면 자주 되풀이된다)
+  const declined = /보류/.test(ctx.lastUserText) && !/고사|거절/.test(ctx.lastUserText) ? line.match(/(?:고사|거절|마다)(?:하|했|한|할)/) : null;
+  if (declined) violations.push(`사용자는 "보류"라고 했는데 거절한 것으로 바꿔 말함 "${declined[0]}"`);
 
   return { ok: violations.length === 0, violations };
 }

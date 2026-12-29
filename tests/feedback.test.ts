@@ -372,6 +372,21 @@ describe("채점표: 결과·관계·명확성·자신감 (코드, 결정적)", 
     expect(half.quadrantText).toBe("관계는 지켰지만, 원하는 것은 얻지 못했어요.");
   });
 
+  it("움직일 방법을 다 썼으면 못 한 것을 써 보라고 하지 않는다", async () => {
+    const all = salary.hidden.triggers.map((t) => t.id);
+    const end = async (j: Partial<Judgment>) => {
+      const s = sessionFrom([["근거와 대안입니다", { evidence: true, alternativeProposed: true, ...j }]]);
+      s.state = closeNow(s.state, salary);
+      const r = await buildReport(s, okCoach);
+      expect([r.moments.length, r.outcome.goalMet]).toEqual([0, false]);
+      return r.summary;
+    };
+    const done = await end({ triggersMet: all });
+    expect(done).toContain("모두 썼지만");
+    expect(done).not.toContain("못 한 것");
+    expect(await end({ triggersMet: all.slice(1) })).toContain("못 한 것을 다음에");
+  });
+
   it("판정용 덧붙임 기준은 판정 AI에만 가고 결과에는 나오지 않는다", () => {
     const holiday = getScenario("holiday");
     const note = holiday.hidden.triggers.find((t) => t.judgeNote)!.judgeNote!;

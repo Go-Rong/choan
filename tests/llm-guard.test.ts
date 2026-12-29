@@ -198,3 +198,25 @@ describe("인용문과 판정 정리", () => {
     expect(notMet.emotionalOnly).toBe(true);
   });
 });
+
+describe("이름 자리 표시", () => {
+  const ctx = { outcomeLadder: ["반대", "허락"], allowedOffer: 0, guardKeywords: [], ladderPhrases: {}, lastUserText: "" };
+  it.each(["OOOO 씨가 고생한 건 알아요.", "00씨가 지난 1년 고생 많았어요.", "○○아, 그게 무슨 소리니.", "[이름] 씨 마음은 알겠어요.", "** 씨도 알잖아요."])(
+    "막는다: %s",
+    (line) => expect(checkLine(line, ctx).ok).toBe(false),
+  );
+  it.each(["보증금 1000만 원은 어렵습니다.", "100 아니면 안 돼요.", "2000 씨앗을 뿌렸다.", "'그냥'이라니 그게 무슨 말이니?", "그 일은 OK 했잖아요."])(
+    "막지 않는다: %s",
+    (line) => expect(checkLine(line, ctx).violations).toEqual([]),
+  );
+});
+
+describe("보류를 거절로 바꿔 받는 말", () => {
+  const ok = (line: string, lastUserText: string) =>
+    checkLine(line, { outcomeLadder: ["반대", "허락"], allowedOffer: 0, guardKeywords: [], ladderPhrases: {}, lastUserText }).ok;
+  it("사용자가 보류라고 했을 때만 막는다", () => {
+    expect(ok("제안까지 고사하면서 남아 줘서 고맙네요.", "제안은 보류하고 있어요")).toBe(false);
+    expect(ok("제안을 보류하고 있다니 고맙네요.", "제안은 보류하고 있어요")).toBe(true);
+    expect(ok("제안까지 고사하면서 남아 줘서 고맙네요.", "제안은 거절했어요")).toBe(true);
+  });
+});

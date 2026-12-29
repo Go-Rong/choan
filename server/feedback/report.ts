@@ -183,7 +183,11 @@ export async function buildReport(s: Session, coach: Coach = llmCoach): Promise<
       ? `${moments.length}번의 순간에서 대화가 밀렸어요. 아래에서 그 순간으로 돌아가 다시 해 볼 수 있어요.`
       : goalMet
         ? "밀린 순간 없이 대화를 잘 이끌었어요."
-        : "크게 밀린 순간은 없었지만 목표엔 닿지 못했어요. 위의 ‘움직일 수 있던 방법’ 중 못 한 것을 다음에 써 보세요.");
+        : sc.hidden.triggers.every((t) => st.unlocked.includes(t.id))
+          ? st.relationship < 3
+            ? "상대를 움직일 방법은 모두 썼지만 목표엔 닿지 못했어요. 다음에는 상대의 마음이나 입장을 챙기는 말을 더해 관계를 더 풀어 보세요."
+            : "상대를 움직일 방법을 모두 쓰고 관계도 끝까지 풀었지만 목표엔 닿지 못했어요. 다음에는 원하는 것을 한 번 더 분명하게 말해 보세요."
+          : "크게 밀린 순간은 없었지만 목표엔 닿지 못했어요. 아래 ‘움직일 수 있던 방법’ 중 못 한 것을 다음에 써 보세요.");
 
   const attempts = [...s.pastAttempts, summarizeAttempt(s)];
   const head = headlineOf({
