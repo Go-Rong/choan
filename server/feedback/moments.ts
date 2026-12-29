@@ -89,7 +89,7 @@ function describe(
     case "swayed": {
       // 얼마로 낮출지는 말하지 않고 물러섰다
       if (a.userAnchor === b.userAnchor) {
-        const gave = kind === "retreat" ? "요구를 스스로 거둬들였어요." : "상대의 압박에 밀려 요구를 접었어요.";
+        const gave = kind === "retreat" ? "요구를 스스로 거둬들였어요." : "상대의 압박에 밀려 사과하거나 물러섰어요.";
         return `${ladder[b.userAnchor]}까지 바랐는데, ${gave}${roomText} 물러서는 말은 상대에게 더 양보하지 않아도 된다는 신호가 돼요.`;
       }
       const from = ladder[b.userAnchor];

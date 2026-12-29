@@ -69,7 +69,7 @@ const isGrounded = (l: TurnLog) =>
 
 const WAVER_TEXT: Partial<Record<MomentKind, string>> = {
   retreat: "상대가 더 양보하기 전에 스스로 물러섰어요",
-  swayed: "상대의 압박에 밀려 요구를 접었어요",
+  swayed: "상대의 압박에 밀려 사과하거나 물러섰어요",
   took_back: "앞에서 한 말을 스스로 뒤집었어요",
   settled_early: "목표에 못 미친 제안을 먼저 받아들였어요",
 };
@@ -105,7 +105,7 @@ export function scoreSession(s: Session): Scorecard {
     reasonOf(l, l.judgment.tooAggressive ? "날카롭게 들려 관계가 나빠졌어요" : "관계에 맞지 않는 말투였어요", -SHARP_COST),
   );
   for (const l of s.log) {
-    if (!isSharp(l) && l.events.relationshipDelta > 0) relReasons.push(reasonOf(l, "상대의 마음이나 입장을 알아줘서 마음이 풀렸어요", null, quoteFor(l, "careQuote")));
+    if (!isSharp(l) && l.events.relationshipDelta > 0) relReasons.push(reasonOf(l, "상대의 마음이나 입장을 챙겨 줘서 마음이 풀렸어요", null, quoteFor(l, "careQuote")));
   }
   if (strainCost > 0) {
     // 인내심을 가장 많이 깎은 말 (같으면 나중 것)

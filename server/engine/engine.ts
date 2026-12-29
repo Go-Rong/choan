@@ -287,11 +287,16 @@ function buildDirective(
     emotion = "마음이 조금 풀림";
   } else {
     stance = "firm";
-    emotion = j.tooIndirect ? "무슨 말인지 모르겠다는 듯 넘어감" : "곤란함";
+    emotion = j.tooIndirect && scenario.mode === "emotional" ? "답답하고 서운함" : j.tooIndirect ? "무슨 말인지 모르겠다는 듯 넘어감" : "곤란함";
   }
 
   if (j.tooIndirect && !s.ended) {
-    notes.push("상대가 무엇을 요구하는지 못 알아들은 척 다른 이야기로 넘어간다.");
+    // 가족 대화에서 못 알아들은 척하면 "내려올 때 챙겨 와라"처럼 이미 들은 말을 잊은 대사가 나온다
+    notes.push(
+      scenario.mode === "emotional"
+        ? "상대가 말끝을 흐려서 답답하다. 하려는 말이 무엇인지, 왜 그러는지 되묻는다. 앞에서 이미 다그쳤으면 같은 말을 되풀이하지 말고 걱정하거나 서운해하는 쪽으로 바꾼다. 처음에 들은 이야기는 그대로 기억하고 있다."
+        : "상대가 무엇을 요구하는지 못 알아들은 척 다른 이야기로 넘어간다.",
+    );
   }
   if (ev.anchorDropped && !s.ended) {
     notes.push("상대가 요구를 낮췄으니 더 양보할 이유가 없다.");

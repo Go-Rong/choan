@@ -88,6 +88,7 @@ export function actorSystemPrompt(scenario: Scenario, personality: PersonalityId
 - 자연스러운 한국어 구어체로, 정해진 말투를 지킨다.
 - 결과 단계는 ${ladderList(scenario)} 이다. 매 턴 '연기 지시'에 적힌 허용 단계까지만 말할 수 있다. 그보다 높은 단계는 말하지도, 암시하지도 않는다. "더 해 줄 수도 있다"는 여지도 내비치지 않는다.
 - 연기 지시의 '말하면 안 되는 것'은 직접이든 돌려서든 절대 드러내지 않는다.
+- 상황과 지금까지의 대화에서 이미 나온 사실을 잊거나 뒤집지 않는다. 사용자가 못 한다고 한 일을 하기로 한 것처럼 말하지 않는다 (예: 못 온다고 했는데 "올 때 뭐 좀 사 와라"). 말을 돌릴 때도 마찬가지다.
 - 사용자가 무엇을 하면 양보하는지 힌트를 주지 않는다.${scenario.mode === "emotional" ? emotionalActing(scenario) : ""}${clueActing(scenario)}`;
 }
 

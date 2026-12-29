@@ -97,6 +97,13 @@ describe("규칙 엔진 - 발표 데모 기준", () => {
 });
 
 describe("규칙 엔진 - 세부 규칙", () => {
+  it("감정형 대화에서 돌려 말하면 못 알아들은 척하지 않고 되묻는다", () => {
+    const r = step(initState(getScenario("holiday"), 3), { ...neutralJudgment(), tooIndirect: true }, getScenario("holiday"), resolveRules(undefined, "jeong"));
+    const notes = r.directive.actingNotes.join(" ");
+    expect(notes).toContain("되묻는다");
+    expect(notes).not.toContain("못 알아들은 척");
+  });
+
   it("돌려 말하면 양보 조건을 채워도 못 알아들은 척한다", () => {
     const r = step(start(), j({ tooIndirect: true, triggersMet: ["performance_evidence"] }), salary, rules);
     expect(r.state.offerLevel).toBe(0);
