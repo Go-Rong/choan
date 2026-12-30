@@ -15,7 +15,7 @@ export const HELPLINES = {
   "109": { number: "109", name: "자살예방 상담전화", desc: "죽고 싶은 마음이 들 때 · 24시간" },
   "1366": { number: "1366", name: "여성긴급전화", desc: "가정폭력·데이트폭력·성폭력·스토킹 상담 · 24시간" },
   "117": { number: "117", name: "학교폭력 신고·상담 (경찰청 117센터)", desc: "학교폭력, 아동·청소년 폭력 · 24시간" },
-  "1350": { number: "1350", name: "고용노동부 고객상담센터", desc: "직장 내 괴롭힘·성희롱 상담과 신고" },
+  "1350": { number: "1350", name: "고용노동부 고객상담센터", desc: "직장 내 괴롭힘·성희롱 상담과 신고 · 평일 9~18시" },
 } satisfies Record<string, Helpline>;
 
 type Num = keyof typeof HELPLINES;
